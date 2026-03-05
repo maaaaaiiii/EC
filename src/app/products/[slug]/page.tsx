@@ -80,12 +80,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
           {/* Left: image gallery */}
           <ImageGallery
-            images={product.images.length >= 2 ? product.images : [
-              product.images[0],
-              product.images[0],
-              product.images[0],
-              product.images[0],
-            ]}
+            images={product.images}
             alt={product.name}
           />
 

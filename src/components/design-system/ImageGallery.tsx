@@ -46,7 +46,7 @@ export function ImageGallery({ images, alt, className }: ImageGalleryProps) {
         >
           {images.map((src, i) => (
             <button
-              key={src}
+              key={i}
               type="button"
               onClick={() => setActiveIndex(i)}
               aria-label={`画像 ${i + 1} を表示`}
