@@ -5,55 +5,48 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
 import { ProductBadge } from "./ProductBadge";
 import { ProductPrice } from "./ProductPrice";
 import { StarRating } from "./StarRating";
-import { ColorSwatch } from "./ColorSwatch";
 import type { Product } from "@/types/product";
 
 export interface ProductCardProps {
   product: Product;
   /** Show a quick-add button on hover */
   showQuickAdd?: boolean;
+  /** Show star rating below name */
+  showRating?: boolean;
   className?: string;
 }
 
 /**
- * ProductCard - core design system component for displaying a clothing product.
+ * ProductCard — ATELIER-style product card for grids and carousels.
  *
- * Features:
- * - Product image with overlay badges
- * - Wishlist toggle (accessible)
- * - Quick-add to cart on hover
- * - Price with sale indicator
- * - Star rating
- * - Color swatches
- * - Out-of-stock state
+ * Layout:
+ * - Full-bleed product image (3:4 aspect)
+ * - Floating badges (top-left) and wishlist (top-right)
+ * - Below image: brand (small gray), name, price
+ * - Hover: quick-add button slides up from bottom
  *
  * Accessibility:
- * - Entire card is keyboard navigable
- * - Interactive elements have aria labels
- * - Images have meaningful alt text
- * - Out-of-stock communicated via aria-disabled
+ * - `<article>` landmark
+ * - Image link has `aria-label`
+ * - Wishlist uses `aria-pressed` + `aria-label`
+ * - Out-of-stock overlay is communicated to screen readers
  */
 export function ProductCard({
   product,
   showQuickAdd = true,
+  showRating = false,
   className,
 }: ProductCardProps) {
   const [wishlisted, setWishlisted] = useState(false);
   const [imageError, setImageError] = useState(false);
 
-  const handleWishlistToggle = (e: React.MouseEvent) => {
+  const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setWishlisted((prev) => !prev);
+    setWishlisted((v) => !v);
   };
 
   const handleQuickAdd = (e: React.MouseEvent) => {
@@ -63,25 +56,22 @@ export function ProductCard({
   };
 
   return (
-    <Card
-      className={cn(
-        "group relative overflow-hidden border border-border/60 rounded-xl transition-shadow duration-300 hover:shadow-md bg-card",
-        !product.inStock && "opacity-80",
-        className
-      )}
+    <article
+      className={cn("group relative", className)}
+      aria-label={`${product.name} — ${product.brand}`}
     >
-      {/* Image area */}
-      <div className="relative aspect-[3/4] overflow-hidden bg-muted">
+      {/* Image container */}
+      <div className="relative aspect-[3/4] overflow-hidden bg-gray-100">
         <Link
           href={`/products/${product.slug}`}
-          aria-label={`View ${product.name} by ${product.brand}`}
-          tabIndex={0}
+          className="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900"
+          aria-label={`${product.name} — 詳細を見る`}
         >
           <Image
             src={imageError ? "/placeholder-product.svg" : product.images[0]}
-            alt={`${product.name} – ${product.brand}`}
+            alt={`${product.name} ${product.brand}`}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             onError={() => setImageError(true)}
           />
@@ -90,7 +80,7 @@ export function ProductCard({
         {/* Badges */}
         {product.badges && product.badges.length > 0 && (
           <div
-            className="absolute top-3 left-3 flex flex-col gap-1"
+            className="absolute top-2 left-2 flex flex-col gap-1"
             aria-hidden="true"
           >
             {product.badges.map((badge) => (
@@ -101,89 +91,84 @@ export function ProductCard({
 
         {/* Out of stock overlay */}
         {!product.inStock && (
-          <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
-            <span className="text-sm font-medium text-foreground/80 bg-background/90 px-3 py-1 rounded-full">
-              Out of Stock
+          <div
+            className="absolute inset-0 bg-white/50 flex items-center justify-center"
+            aria-label="売り切れ"
+          >
+            <span className="text-xs font-medium text-gray-600 bg-white/90 px-3 py-1.5 border border-gray-200">
+              売り切れ
             </span>
           </div>
         )}
 
         {/* Wishlist button */}
         <button
-          onClick={handleWishlistToggle}
-          className={cn(
-            "absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200",
-            "bg-background/80 backdrop-blur-sm hover:bg-background border border-border/50",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-            wishlisted && "bg-red-50 border-red-200"
-          )}
+          onClick={handleWishlist}
           aria-label={
             wishlisted
-              ? `Remove ${product.name} from wishlist`
-              : `Add ${product.name} to wishlist`
+              ? `${product.name}をお気に入りから削除`
+              : `${product.name}をお気に入りに追加`
           }
           aria-pressed={wishlisted}
+          className={cn(
+            "absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center",
+            "bg-white/80 backdrop-blur-sm border border-gray-200 hover:bg-white transition-all duration-200",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-1"
+          )}
         >
           <Heart
             className={cn(
-              "w-4 h-4 transition-colors duration-200",
-              wishlisted ? "fill-red-500 text-red-500" : "text-foreground/60"
+              "w-3.5 h-3.5 transition-colors duration-200",
+              wishlisted ? "fill-red-500 text-red-500" : "text-gray-500"
             )}
             aria-hidden="true"
           />
         </button>
 
-        {/* Quick Add overlay */}
+        {/* Quick add — slides up on hover */}
         {showQuickAdd && product.inStock && (
-          <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out p-3">
-            <Button
+          <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out">
+            <button
               onClick={handleQuickAdd}
-              className="w-full bg-foreground text-background hover:bg-foreground/90 font-medium text-sm h-9"
-              aria-label={`Quick add ${product.name} to cart`}
+              className="w-full py-3 text-xs font-medium tracking-wide text-white bg-gray-900/90 hover:bg-gray-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              aria-label={`${product.name}をカートに追加`}
             >
-              Quick Add
-            </Button>
+              カートに入れる
+            </button>
           </div>
         )}
       </div>
 
-      {/* Card content */}
-      <CardContent className="p-3 pb-2">
-        <div className="space-y-1.5">
-          {/* Brand */}
-          <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
-            {product.brand}
-          </p>
+      {/* Card body */}
+      <div className="mt-2.5 space-y-0.5">
+        <p className="text-xs text-gray-500">{product.brand}</p>
 
-          {/* Name */}
-          <Link
-            href={`/products/${product.slug}`}
-            className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-            tabIndex={-1}
-            aria-hidden="true"
-          >
-            <h3 className="text-sm font-medium text-foreground leading-tight line-clamp-2 hover:underline underline-offset-2">
-              {product.name}
-            </h3>
-          </Link>
+        <Link
+          href={`/products/${product.slug}`}
+          className="block text-sm text-gray-900 hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 rounded"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <h3 className="font-normal leading-snug line-clamp-2">
+            {product.name}
+          </h3>
+        </Link>
 
-          {/* Rating */}
-          <StarRating rating={product.rating} reviewCount={product.reviewCount} />
-        </div>
-      </CardContent>
+        {showRating && (
+          <StarRating
+            rating={product.rating}
+            reviewCount={product.reviewCount}
+            className="mt-1"
+          />
+        )}
 
-      <CardFooter className="p-3 pt-0 flex items-end justify-between gap-2">
-        {/* Price */}
         <ProductPrice
           price={product.price}
           originalPrice={product.originalPrice}
           currency={product.currency}
           size="sm"
         />
-
-        {/* Color swatches */}
-        <ColorSwatch colors={product.colors} max={3} />
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   );
 }

@@ -1,92 +1,67 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { ProductCard } from "@/components/design-system/ProductCard";
-import { ProductCardSkeleton } from "@/components/design-system/ProductCardSkeleton";
-import { CategoryFilter } from "@/components/design-system/CategoryFilter";
+import { ProductGrid } from "@/components/design-system/ProductGrid";
+import { Filter } from "@/components/design-system/Filter";
 import { products, categories } from "@/lib/products";
 import type { ProductCategory } from "@/types/product";
+import type { SortOption } from "@/components/design-system/Filter";
 
 type CategoryValue = "all" | ProductCategory;
 
 export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryValue>("all");
-  const [isLoading] = useState(false);
+  const [selectedSort, setSelectedSort] = useState<SortOption>("newest");
 
   const filtered = useMemo(() => {
-    if (selectedCategory === "all") return products;
-    return products.filter((p) => p.category === selectedCategory);
-  }, [selectedCategory]);
+    let list =
+      selectedCategory === "all"
+        ? products
+        : products.filter((p) => p.category === selectedCategory);
+
+    switch (selectedSort) {
+      case "price-asc":
+        list = [...list].sort((a, b) => a.price - b.price);
+        break;
+      case "price-desc":
+        list = [...list].sort((a, b) => b.price - a.price);
+        break;
+      case "popular":
+        list = [...list].sort((a, b) => b.reviewCount - a.reviewCount);
+        break;
+      default:
+        break;
+    }
+    return list;
+  }, [selectedCategory, selectedSort]);
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-white">
       {/* Page header */}
-      <section className="border-b border-border bg-muted/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-            Collection
-          </h1>
-          <p className="mt-2 text-muted-foreground text-sm sm:text-base max-w-xl">
-            Timeless essentials, thoughtfully crafted. Discover pieces that move
-            with you through every season.
+      <div className="border-b border-gray-200 bg-gray-50/50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <h1 className="text-2xl font-medium text-gray-900">Collection</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            タイムレスなエッセンシャル、丁寧に仕上げたコレクション
           </p>
-        </div>
-      </section>
-
-      {/* Filters */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-          <CategoryFilter
-            selected={selectedCategory}
-            onChange={(v) => setSelectedCategory(v as CategoryValue)}
-          />
-          <span
-            className="text-sm text-muted-foreground whitespace-nowrap"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {filtered.length} item{filtered.length !== 1 ? "s" : ""}
-          </span>
         </div>
       </div>
 
-      {/* Product grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {isLoading ? (
-          <div
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5"
-            aria-label="Loading products"
-          >
-            {Array.from({ length: 8 }).map((_, i) => (
-              <ProductCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div
-            className="flex flex-col items-center justify-center py-24 text-center"
-            role="status"
-            aria-label="No products found"
-          >
-            <p className="text-lg font-medium text-foreground">
-              No products found
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Try selecting a different category.
-            </p>
-          </div>
-        ) : (
-          <ul
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5"
-            aria-label="Product list"
-          >
-            {filtered.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} showQuickAdd />
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Filter bar */}
+        <Filter
+          selectedCategory={selectedCategory}
+          onCategoryChange={(v) => setSelectedCategory(v as CategoryValue)}
+          selectedSort={selectedSort}
+          onSortChange={setSelectedSort}
+          totalCount={filtered.length}
+        />
+
+        {/* Grid */}
+        <div className="py-8">
+          <ProductGrid products={filtered} columns={4} showQuickAdd />
+        </div>
       </div>
     </main>
   );
